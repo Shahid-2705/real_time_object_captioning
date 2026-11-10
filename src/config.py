@@ -47,6 +47,9 @@ class VisionConfig:
     img_size: int = 640
     device: str = "auto"  # 'auto', 'cuda', 'cpu'
     use_half: bool = True  # FP16 half-precision for GPU acceleration
+    enable_disambiguation: bool = True  # Disambiguate COCO classification confusions (pen/toothbrush, mouse/remote)
+    min_remote_aspect_ratio: float = 2.1
+    pen_min_aspect_ratio: float = 2.4
     enable_tracking: bool = False
     tracker_type: str = "bytetrack"
 
@@ -59,6 +62,10 @@ class VisionConfig:
             raise ValueError(f"img_size must be positive, got {self.img_size}")
         if self.device not in {"auto", "cuda", "cpu"}:
             raise ValueError(f"device must be 'auto', 'cuda', or 'cpu', got {self.device}")
+        if self.min_remote_aspect_ratio <= 1.0:
+            raise ValueError(f"min_remote_aspect_ratio must be > 1.0, got {self.min_remote_aspect_ratio}")
+        if self.pen_min_aspect_ratio <= 1.0:
+            raise ValueError(f"pen_min_aspect_ratio must be > 1.0, got {self.pen_min_aspect_ratio}")
 
 
 @dataclass
@@ -217,6 +224,9 @@ class AppConfig:
         parser.add_argument("--half", dest="use_half", action="store_true", default=None, help="Enable FP16 half-precision for GPU acceleration")
         parser.add_argument("--no-half", dest="use_half", action="store_false", default=None, help="Disable FP16 half-precision (use FP32)")
         parser.add_argument("--enable-tracking", action="store_true", default=None, help="Enable object tracking across frames")
+        parser.add_argument("--no-disambiguation", dest="enable_disambiguation", action="store_false", default=None, help="Disable heuristic disambiguation for pen and mouse")
+        parser.add_argument("--min-remote-aspect-ratio", type=float, default=None, help="Minimum aspect ratio for remote vs mouse (default: 2.1)")
+        parser.add_argument("--pen-min-aspect-ratio", type=float, default=None, help="Minimum aspect ratio to disambiguate pen from toothbrush (default: 2.4)")
         parser.add_argument("--no-speech", action="store_true", help="Disable text-to-speech output")
         parser.add_argument("--speech-rate", type=int, default=None, help="Text-to-speech words per minute")
         parser.add_argument("--speech-volume", type=float, default=None, help="Text-to-speech volume (0.0 - 1.0)")
@@ -259,6 +269,12 @@ class AppConfig:
             config.caption.use_half = parsed.use_half
         if parsed.enable_tracking is not None:
             config.vision.enable_tracking = parsed.enable_tracking
+        if parsed.enable_disambiguation is not None:
+            config.vision.enable_disambiguation = parsed.enable_disambiguation
+        if parsed.min_remote_aspect_ratio is not None:
+            config.vision.min_remote_aspect_ratio = parsed.min_remote_aspect_ratio
+        if parsed.pen_min_aspect_ratio is not None:
+            config.vision.pen_min_aspect_ratio = parsed.pen_min_aspect_ratio
         if parsed.no_speech:
             config.audio.enable_speech = False
         if parsed.speech_rate is not None:

@@ -42,6 +42,9 @@ class VideoProcessor:
             img_size=config.vision.img_size,
             device=config.vision.device,
             use_half=config.vision.use_half,
+            enable_disambiguation=config.vision.enable_disambiguation,
+            min_remote_aspect_ratio=config.vision.min_remote_aspect_ratio,
+            pen_min_aspect_ratio=config.vision.pen_min_aspect_ratio,
             enable_tracking=config.vision.enable_tracking,
         )
 
@@ -81,10 +84,28 @@ class VideoProcessor:
 
     @staticmethod
     def compose_announcement(detection_summary: str, caption: str) -> str:
-        """Compose a factual auditory announcement combining YOLO detections and BLIP caption."""
+        """Compose a factual auditory announcement combining YOLO detections and BLIP caption.
+
+        Reconciles known COCO classification shortcomings with open-vocabulary scene captions
+        (e.g., harmonizing 'toothbrush' to 'pen' and 'remote' to 'mouse' when indicated by context).
+        """
+        clean_cap = caption.lower() if caption else ""
+        summary_items = [s.strip() for s in detection_summary.split(",") if s.strip()]
+
+        harmonized = []
+        for item in summary_items:
+            # Reconcile pen vs toothbrush with BLIP caption
+            if "toothbrush" in item and ("pen" in clean_cap or "pencil" in clean_cap or "writing" in clean_cap):
+                item = item.replace("toothbrush", "pen").replace("toothbrushes", "pens")
+            # Reconcile mouse vs remote with BLIP caption
+            if "remote" in item and ("mouse" in clean_cap or "computer" in clean_cap or "desk" in clean_cap or "clicking" in clean_cap):
+                item = item.replace("remote", "mouse").replace("remotes", "mice")
+            harmonized.append(item)
+
+        clean_summary = ", ".join(harmonized)
         parts = []
-        if detection_summary:
-            parts.append(f"Detected {detection_summary}.")
+        if clean_summary:
+            parts.append(f"Detected {clean_summary}.")
         if caption and not caption.startswith("Error"):
             parts.append(f"Scene shows {caption}.")
         return " ".join(parts)

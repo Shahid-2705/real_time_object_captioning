@@ -12,8 +12,8 @@ class TestPipeline(unittest.TestCase):
 
     def test_compose_announcement(self):
         # Both present
-        msg1 = VideoProcessor.compose_announcement("2 persons, 1 dog", "a park with green grass")
-        self.assertEqual(msg1, "Detected 2 persons, 1 dog. Scene shows a park with green grass.")
+        msg1 = VideoProcessor.compose_announcement("2 people, 1 dog", "a park with green grass")
+        self.assertEqual(msg1, "Detected 2 people, 1 dog. Scene shows a park with green grass.")
 
         # Only detections
         msg2 = VideoProcessor.compose_announcement("1 chair", "")
@@ -22,6 +22,14 @@ class TestPipeline(unittest.TestCase):
         # Only caption
         msg3 = VideoProcessor.compose_announcement("", "a busy city street")
         self.assertEqual(msg3, "Scene shows a busy city street.")
+
+        # Harmonization with BLIP: toothbrush -> pen
+        msg_pen = VideoProcessor.compose_announcement("1 toothbrush", "a person holding a pen in hand")
+        self.assertEqual(msg_pen, "Detected 1 pen. Scene shows a person holding a pen in hand.")
+
+        # Harmonization with BLIP: remote -> mouse
+        msg_mouse = VideoProcessor.compose_announcement("1 remote", "a person clicking a computer mouse on a desk")
+        self.assertEqual(msg_mouse, "Detected 1 mouse. Scene shows a person clicking a computer mouse on a desk.")
 
         # Neither
         msg4 = VideoProcessor.compose_announcement("", "")

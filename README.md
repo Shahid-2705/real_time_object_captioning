@@ -63,6 +63,7 @@ flowchart TD
 - **CuDNN Benchmark & TF32**: Automatic kernel autotuning (`cudnn.benchmark = True`) and TensorFloat-32 (`allow_tf32 = True`) acceleration enabled by default for matrix multiplication.
 - **Kernel Warmup**: Pre-allocates GPU memory and pre-compiles CUDA kernels during startup, eliminating first-frame capture stutter.
 - **VRAM Telemetry & Graceful OOM Handling**: Live VRAM allocation tracking on the HUD, with automated cache clearance (`torch.cuda.empty_cache()`) and transparent CPU fallback in out-of-memory scenarios.
+- **Intelligent Classification Disambiguation**: Solves standard COCO-80 dataset limitations where pens are misclassified as `toothbrush` (COCO has no pen category) and computer mice are confused with `remote`. Utilizes geometric aspect-ratio analysis ($AR \ge 2.4$ for pens, $AR < 2.1$ for mice), workstation context cues, and cross-modal BLIP visual harmonization to accurately detect and label `pen` and `mouse`.
 - **Non-Blocking Asynchronous Captioning**: Heavy BLIP transformer inference is isolated in a background worker with single-slot latest-frame queuing. Video preview and YOLO detection run continuously at full camera frame rate.
 
 ---
